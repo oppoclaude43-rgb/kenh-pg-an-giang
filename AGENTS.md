@@ -11,7 +11,9 @@ trả lời bằng tiếng Việt, ngắn, từng bước, tự làm thay họ n
 | `tai-khoan.csv` | Danh sách kênh TikTok của PG: cột `tiktok` (link hoặc @tên) và `nhom` (vd Team 1). Tạo từ `tai-khoan.mau.csv` |
 | `scripts/quet-tiktok.mjs` | Robot: đọc trang công khai của từng kênh bằng **yt-dlp**, ghi `data/ket-qua.json` |
 | `.github/workflows/quet-tiktok.yml` | Lịch chạy robot 6h sáng (giờ VN) mỗi ngày trên GitHub Actions |
-| `index.html` | Trang kết quả: tổng khu vực, theo nhóm, video trên/dưới ngưỡng, đánh giá từng kênh |
+| `index.html` | Trang 3 tab (thanh dưới đáy): Hướng dẫn · 20 video · Kết quả (tổng khu vực, theo nhóm, video trên/dưới ngưỡng, đánh giá từng kênh). `chiTinhHashtag: false` trong `cau-hinh.json` = tính mọi video, không lọc hashtag |
+| `huong-dan.js`, `huong-dan.css` | Nội dung tab Hướng dẫn (6 mục, tạo lời nhắc AI). Chép từ trang Region Marketing TG, đã đổi ví dụ sang An Giang |
+| `video20.js` | 20 video định hình kênh + mẫu lời nhắc AI. Đổi bộ kịch bản tháng mới: sửa file này, tăng `?v=` trong `index.html` |
 
 Robot **chỉ đọc số công khai** (view, tim, bình luận, chia sẻ, mô tả) — **không xem nội dung video, không gọi AI, 0 token, 0 đồng**.
 Video chỉ được tính khi mô tả có hashtag khu vực trong `cau-hinh.json`.

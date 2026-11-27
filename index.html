@@ -40,13 +40,31 @@ details.pg .so{font-size:12.5px;font-weight:700;white-space:nowrap}
 .trong{color:var(--mut);padding:10px 0}
 @media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vrow{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="huong-dan.css?v=1">
 </head>
 <body>
 <header><b id="tieuDe">Kết quả kênh TikTok PG</b><small id="capNhat">Đang tải…</small></header>
 <div class="wrap" id="app"></div>
+<nav class="tkbar"><button id="tb-hd" onclick="moTab('hd')"><i>📘</i>Hướng dẫn</button><button id="tb-v20" onclick="moTab('v20')"><i>🎬</i>20 video</button><button id="tb-bc" onclick="moTab('bc')"><i>📊</i>Kết quả</button></nav>
+<script src="video20.js?v=1"></script>
+<script src="huong-dan.js?v=1"></script>
 <script>
-/* Trang ket qua kenh TikTok PG — doc data/ket-qua.json do robot scripts/quet-tiktok.mjs ghi. Cham diem theo LUAT, 0 token. */
-var D = null, CH = {}, KY = 'tuan', NHOM = '';
+/* Trang ket qua kenh TikTok PG — doc data/ket-qua.json do robot scripts/quet-tiktok.mjs ghi. Cham diem theo LUAT, 0 token.
+   3 tab: hd = Huong dan, v20 = 20 video (huong-dan.js + video20.js), bc = Ket qua. Mo thang 1 tab: ?tab=hd|v20|bc, 1 muc huong dan: ?muc=m1|m2|mq|m3|m4|ms */
+var D = null, CH = {}, KY = 'tuan', NHOM = '', LOI_TAI = false;
+var QS = new URLSearchParams(location.search);
+var TAB = (function(){ var q = QS.get('tab'); if(QS.get('muc')) return 'hd'; if(q === 'hd' || q === 'v20' || q === 'bc') return q; try{ return localStorage.getItem('ag_tab') || 'bc'; }catch(e){ return 'bc'; } })();
+var CHUA_CO = '<div class="card"><h2>Chưa có số</h2><div class="sub">Robot chưa chạy lần nào. Vào tab Actions của repo → "Quet TikTok PG" → Run workflow.</div></div>';
+function moTab(t, muc){
+  TAB = t; try{ localStorage.setItem('ag_tab', t); }catch(e){}
+  ['hd', 'v20', 'bc'].forEach(function(k){ document.getElementById('tb-' + k).classList.toggle('on', k === t); });
+  var app = document.getElementById('app');
+  if(t === 'hd'){ app.innerHTML = veHD(); taoPrompt(); }
+  else if(t === 'v20') app.innerHTML = ve20();
+  else if(D) ve();
+  else app.innerHTML = LOI_TAI ? CHUA_CO : '<div class="card"><div class="sub">Đang tải số…</div></div>';
+  if(muc && document.getElementById(muc)) denMuc(muc); else window.scrollTo(0, 0);
+}
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function so(x){ return Number(x || 0).toLocaleString('vi-VN'); }
 function ngayVN(d){ return d ? d.slice(8, 10) + '/' + d.slice(5, 7) : ''; }
@@ -91,7 +109,7 @@ function ve(){
   var tt = T.tim + T.cmt + T.share;
   var ngays = {}; D.video.forEach(function(v){ if(v.d.slice(0, 7) === homNay().slice(0, 7)) ngays[v.d] = 1; });
   var opt = [['tuan', 'Tuần này'], ['7ngay', '7 ngày gần nhất'], ['thang', 'Tháng này']].concat(Object.keys(ngays).sort().reverse().map(function(d){ return [d, 'Ngày ' + ngayVN(d)]; }));
-  var h = '<div class="hero"><div class="t">Kết quả kênh PG · ' + esc(D.khuVuc) + '</div><p>Robot quét TikTok lúc 6h sáng mỗi ngày. ' + (CH.chiTag ? 'Chỉ tính video có <b>#' + esc(D.hashtag) + '</b>.' : 'Tính <b>tất cả video</b> của kênh PG, không lọc hashtag.') + ' Nhận xét do máy tự chấm theo số, chưa xem nội dung video.</p>' + (CH.linkHuongDan ? '<a href="' + esc(CH.linkHuongDan) + '" target="_blank" rel="noopener">📘 Hướng dẫn PG làm kênh + 20 video</a>' : '') + '</div>';
+  var h = '<div class="hero"><div class="t">Kết quả kênh PG · ' + esc(D.khuVuc) + '</div><p>Robot quét TikTok lúc 6h sáng mỗi ngày. ' + (CH.chiTag ? 'Chỉ tính video có <b>#' + esc(D.hashtag) + '</b>.' : 'Tính <b>tất cả video</b> của kênh PG, không lọc hashtag.') + ' Nhận xét do máy tự chấm theo số, chưa xem nội dung video.</p>' + '<a href="?tab=hd" onclick="moTab(\'hd\');return false">📘 Hướng dẫn PG làm kênh + 20 video</a>' + '</div>';
   h += '<div class="card"><h2>Tổng khu vực</h2><div class="loc"><select onchange="KY=this.value;ve()">' + opt.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === KY ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
     + '<select onchange="NHOM=this.value;ve()"><option value="">Tất cả nhóm</option>' + Object.keys(nhoms).sort().map(function(n){ return '<option' + (n === NHOM ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>'
     + '<div class="stats"><div class="stat"><small>' + (CH.chiTag ? 'Video có #tag' : 'Tổng video') + '</small><b>' + so(tag.length) + '</b><small>' + (CH.chiTag ? (ds.length - coTag) + ' video chưa gắn tag' : 'trong đó ' + coTag + ' có #' + esc(D.hashtag)) + '</small></div><div class="stat"><small>Lượt xem</small><b>' + so(T.view) + '</b></div><div class="stat"><small>Tương tác</small><b>' + so(tt) + '</b><small>tỉ lệ ' + (T.view ? (tt / T.view * 100).toFixed(1) : 0) + '%</small></div>'
@@ -133,8 +151,9 @@ Promise.all([
   document.getElementById('tieuDe').textContent = 'Kết quả kênh PG · ' + D.khuVuc;
   var t = new Date(Date.parse(D.capNhat) + 7 * 3600e3).toISOString();
   document.getElementById('capNhat').textContent = 'Số lúc ' + t.slice(11, 16) + ' ' + ngayVN(t.slice(0, 10)) + ' · robot đọc được ' + D.docDuoc + '/' + D.luotNay + ' kênh';
-  ve();
-}).catch(function(){ document.getElementById('app').innerHTML = '<div class="card"><h2>Chưa có số</h2><div class="sub">Robot chưa chạy lần nào. Vào tab Actions của repo → "Quet TikTok PG" → Run workflow.</div></div>'; document.getElementById('capNhat').textContent = ''; });
+  if(TAB === 'bc') ve();
+}).catch(function(){ LOI_TAI = true; if(TAB === 'bc') document.getElementById('app').innerHTML = CHUA_CO; document.getElementById('capNhat').textContent = ''; });
+moTab(TAB, QS.get('muc'));
 </script>
 </body>
 </html>
