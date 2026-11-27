@@ -84,20 +84,22 @@ function theoKenh(list, loai){
 function ve(){
   var nhoms = {}; Object.keys(D.taiKhoan).forEach(function(h){ nhoms[D.taiKhoan[h].nhom] = 1; });
   var ds = D.video.filter(function(v){ return trongKy(v.d) && (!NHOM || D.taiKhoan[v.h].nhom === NHOM); });
-  var tag = ds.filter(function(v){ return v.t; });
+  // chiTinhHashtag=false trong cau-hinh.json -> tinh tat ca video, khong loc theo hashtag
+  var tinh = function(v){ return !CH.chiTag || v.t; };
+  var tag = ds.filter(tinh), coTag = ds.filter(function(v){ return v.t; }).length;
   var T = { view: 0, tim: 0, cmt: 0, share: 0 }; tag.forEach(function(v){ T.view += v.n; T.tim += v.l; T.cmt += v.c; T.share += v.s; });
   var tt = T.tim + T.cmt + T.share;
   var ngays = {}; D.video.forEach(function(v){ if(v.d.slice(0, 7) === homNay().slice(0, 7)) ngays[v.d] = 1; });
   var opt = [['tuan', 'Tuần này'], ['7ngay', '7 ngày gần nhất'], ['thang', 'Tháng này']].concat(Object.keys(ngays).sort().reverse().map(function(d){ return [d, 'Ngày ' + ngayVN(d)]; }));
-  var h = '<div class="hero"><div class="t">Kết quả kênh PG · ' + esc(D.khuVuc) + '</div><p>Robot quét TikTok lúc 6h sáng mỗi ngày. Chỉ tính video có <b>#' + esc(D.hashtag) + '</b>. Nhận xét do máy tự chấm theo số, chưa xem nội dung video.</p>' + (CH.linkHuongDan ? '<a href="' + esc(CH.linkHuongDan) + '" target="_blank" rel="noopener">📘 Hướng dẫn PG làm kênh + 20 video</a>' : '') + '</div>';
+  var h = '<div class="hero"><div class="t">Kết quả kênh PG · ' + esc(D.khuVuc) + '</div><p>Robot quét TikTok lúc 6h sáng mỗi ngày. ' + (CH.chiTag ? 'Chỉ tính video có <b>#' + esc(D.hashtag) + '</b>.' : 'Tính <b>tất cả video</b> của kênh PG, không lọc hashtag.') + ' Nhận xét do máy tự chấm theo số, chưa xem nội dung video.</p>' + (CH.linkHuongDan ? '<a href="' + esc(CH.linkHuongDan) + '" target="_blank" rel="noopener">📘 Hướng dẫn PG làm kênh + 20 video</a>' : '') + '</div>';
   h += '<div class="card"><h2>Tổng khu vực</h2><div class="loc"><select onchange="KY=this.value;ve()">' + opt.map(function(o){ return '<option value="' + o[0] + '"' + (o[0] === KY ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
     + '<select onchange="NHOM=this.value;ve()"><option value="">Tất cả nhóm</option>' + Object.keys(nhoms).sort().map(function(n){ return '<option' + (n === NHOM ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>'
-    + '<div class="stats"><div class="stat"><small>Video có #tag</small><b>' + so(tag.length) + '</b><small>' + (ds.length - tag.length) + ' video chưa gắn tag</small></div><div class="stat"><small>Lượt xem</small><b>' + so(T.view) + '</b></div><div class="stat"><small>Tương tác</small><b>' + so(tt) + '</b><small>tỉ lệ ' + (T.view ? (tt / T.view * 100).toFixed(1) : 0) + '%</small></div>'
+    + '<div class="stats"><div class="stat"><small>' + (CH.chiTag ? 'Video có #tag' : 'Tổng video') + '</small><b>' + so(tag.length) + '</b><small>' + (CH.chiTag ? (ds.length - coTag) + ' video chưa gắn tag' : 'trong đó ' + coTag + ' có #' + esc(D.hashtag)) + '</small></div><div class="stat"><small>Lượt xem</small><b>' + so(T.view) + '</b></div><div class="stat"><small>Tương tác</small><b>' + so(tt) + '</b><small>tỉ lệ ' + (T.view ? (tt / T.view * 100).toFixed(1) : 0) + '%</small></div>'
     + '<div class="stat"><small>Tim</small><b>' + so(T.tim) + '</b></div><div class="stat"><small>Bình luận</small><b>' + so(T.cmt) + '</b></div><div class="stat"><small>Chia sẻ</small><b>' + so(T.share) + '</b></div></div></div>';
   // bang theo nhom
   var G = {};
   Object.keys(D.taiKhoan).forEach(function(k){ var n = D.taiKhoan[k].nhom; if(NHOM && n !== NHOM) return; var g = G[n] || (G[n] = { kenh: 0, coVideo: {}, bai: 0, view: 0, tim: 0, tt: 0, chua: 0 }); g.kenh++; });
-  ds.forEach(function(v){ var g = G[D.taiKhoan[v.h].nhom]; if(v.t){ g.bai++; g.view += v.n; g.tim += v.l; g.tt += v.l + v.c + v.s; g.coVideo[v.h] = 1; } else g.chua++; });
+  ds.forEach(function(v){ var g = G[D.taiKhoan[v.h].nhom]; if(tinh(v)){ g.bai++; g.view += v.n; g.tim += v.l; g.tt += v.l + v.c + v.s; g.coVideo[v.h] = 1; } if(!v.t) g.chua++; });
   var keys = Object.keys(G).sort(function(a, b){ return G[b].view - G[a].view; });
   h += '<div class="card"><h2>Theo nhóm</h2>' + bang(['Nhóm', 'Kênh có video', 'Video', 'View', 'Tương tác', 'Tim', 'Chưa tag'], keys.map(function(k){ var g = G[k]; return [k, Object.keys(g.coVideo).length + '/' + g.kenh, g.bai, g.view, g.tt, g.tim, g.chua]; }), function(d, j){ return j === 6 && d[6] > 0; }) + '</div>';
   // phan nhom video
@@ -120,14 +122,14 @@ function ve(){
   var dsP = Object.keys(P).map(function(k){ return P[k]; }).sort(function(a, b){ return (b.cao - a.cao) || (b.view / b.n - a.view / a.n); });
   var chuaDang = Object.keys(D.taiKhoan).filter(function(k){ return (!NHOM || D.taiKhoan[k].nhom === NHOM) && !P[k]; });
   h += '<div class="card"><h2>Đánh giá từng kênh</h2>' + bang(['Kênh', 'Video', '🔥', '🧊', 'View TB', 'Nhận định'], dsP.map(function(o){ return ['@' + o.h + ' · ' + D.taiKhoan[o.h].nhom, o.n, o.cao, o.thap, Math.round(o.view / o.n), kl(o)]; }), function(d, j){ return j === 3 && d[3] > 0 && d[3] >= d[1] * 0.6; })
-    + (chuaDang.length ? '<div class="sub" style="margin-top:8px;color:var(--bad)"><b>Chưa có video có tag trong kỳ (' + chuaDang.length + '):</b> ' + chuaDang.map(function(k){ return '@' + esc(k) + (D.taiKhoan[k].ok ? '' : ' (robot chưa đọc được)'); }).join(', ') + '</div>' : '') + '</div>';
+    + (chuaDang.length ? '<div class="sub" style="margin-top:8px;color:var(--bad)"><b>' + (CH.chiTag ? 'Chưa có video có tag trong kỳ' : 'Chưa đăng video nào trong kỳ') + ' (' + chuaDang.length + '):</b> ' + chuaDang.map(function(k){ return '@' + esc(k) + (D.taiKhoan[k].ok ? '' : ' (robot chưa đọc được)'); }).join(', ') + '</div>' : '') + '</div>';
   document.getElementById('app').innerHTML = h;
 }
 Promise.all([
   fetch('data/ket-qua.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ if(!r.ok) throw 0; return r.json(); }),
   fetch('cau-hinh.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : {}; }).catch(function(){ return {}; })
 ]).then(function(x){
-  D = x[0]; CH = { cao: x[1].nguongCao || 1000, thap: x[1].nguongThap || 300, linkHuongDan: x[1].linkHuongDan || '' };
+  D = x[0]; CH = { cao: x[1].nguongCao || 1000, thap: x[1].nguongThap || 300, linkHuongDan: x[1].linkHuongDan || '', chiTag: x[1].chiTinhHashtag !== false };
   document.getElementById('tieuDe').textContent = 'Kết quả kênh PG · ' + D.khuVuc;
   var t = new Date(Date.parse(D.capNhat) + 7 * 3600e3).toISOString();
   document.getElementById('capNhat').textContent = 'Số lúc ' + t.slice(11, 16) + ' ' + ngayVN(t.slice(0, 10)) + ' · robot đọc được ' + D.docDuoc + '/' + D.luotNay + ' kênh';
