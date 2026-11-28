@@ -1,8 +1,10 @@
 name: Quet TikTok PG
 
 on:
-  schedule:
-    - cron: '0 23 * * *'   # 23:00 UTC = 6h sang gio Viet Nam, moi ngay
+  # 28/11/2026: TAM NGUNG chay tu dong (mien da co he thong quan ly chung).
+  # Bat lai: bo dau # o 2 dong schedule/cron ben duoi.
+  # schedule:
+  #   - cron: '0 23 * * *'   # 23:00 UTC = 6h sang gio Viet Nam, moi ngay
   workflow_dispatch:       # bam "Run workflow" de chay tay
 
 permissions:
